@@ -2,8 +2,9 @@ package provider
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -32,33 +33,35 @@ func testAccPreCheck(t *testing.T) {
 	}
 }
 
-// testAccServices returns n services created by acceptance tests ("tf-acc-*"),
-// reusing existing ones and creating only the missing ones. The Waroom API cannot delete a service,
-// so reusing them keeps the number of services from growing on every run.
+// testAccServices creates n services named "tf-acc-*" and deletes them when the test finishes.
+// t.Cleanup runs after resource.Test has destroyed the resources in the test's configuration,
+// so the services no longer have on-call triggers or other resources that would block the deletion.
 func testAccServices(t *testing.T, n int) []string {
 	t.Helper()
-	ctx := context.Background()
 	client := testAccWaroomClient(t)
 
-	existing, err := client.Services.List(ctx, waroom.ListServicesParams{})
-	if err != nil {
-		t.Fatalf("list services: %s", err)
-	}
-
-	var names []string
-	for _, svc := range existing {
-		if len(names) < n && strings.HasPrefix(svc.Name, "tf-acc-") {
-			names = append(names, svc.Name)
-		}
-	}
-	for len(names) < n {
-		svc, err := client.Services.Create(ctx, waroom.CreateServiceReq{Name: acctest.RandomWithPrefix("tf-acc")})
+	names := make([]string, 0, n)
+	for range n {
+		svc, err := client.Services.Create(context.Background(), waroom.CreateServiceReq{Name: acctest.RandomWithPrefix("tf-acc")})
 		if err != nil {
 			t.Fatalf("create service: %s", err)
 		}
+		testAccDeleteServiceOnCleanup(t, client, svc.Name)
 		names = append(names, svc.Name)
 	}
 	return names
+}
+
+// testAccDeleteServiceOnCleanup deletes the service when the test finishes. A missing service is not an error.
+func testAccDeleteServiceOnCleanup(t *testing.T, client *waroom.Client, name string) {
+	t.Helper()
+	t.Cleanup(func() {
+		err := client.Services.Delete(context.Background(), waroom.DeleteServiceParams{Name: name})
+		var apiErr *waroom.APIError
+		if err != nil && (!errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusNotFound) {
+			t.Errorf("delete service %q: %s", name, err)
+		}
+	})
 }
 
 // testUUIDValue returns a known UUID value holding s as is, without parsing it.

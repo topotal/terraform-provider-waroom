@@ -3,9 +3,9 @@ package provider
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
@@ -14,10 +14,15 @@ import (
 	"github.com/topotal/waroom-client-go/waroom"
 )
 
-// The service is created in the same config. The Waroom API can delete neither a service nor
-// an architecture context, so both remain in Waroom; CheckDestroy verifies that destroy left the content as is.
+// The Waroom API cannot delete an architecture context, so CheckDestroy verifies that destroy left the content as is.
+// For that check, the service is created outside the config and deleted when the test finishes.
 func TestAccServiceArchitectureContextResource(t *testing.T) {
-	serviceName := acctest.RandomWithPrefix("tf-acc")
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testAccPreCheck(t)
+
+	serviceName := testAccServices(t, 1)[0]
 	blob := "# Architecture\n\n- web: Rails\n- db: PostgreSQL\n"
 	updatedBlob := "# Architecture\n\n- web: Rails\n- db: Aurora PostgreSQL\n- cache: Redis\n"
 
@@ -77,12 +82,8 @@ func testAccCheckServiceArchitectureContextDestroy(t *testing.T, wantBlob string
 
 func testAccServiceArchitectureContextResourceConfig(serviceName, blob string) string {
 	return fmt.Sprintf(`
-resource "waroom_service" "test" {
-  name = %[1]q
-}
-
 resource "waroom_service_architecture_context" "test" {
-  service_name = waroom_service.test.name
+  service_name = %[1]q
   blob         = %[2]q
 }
 `, serviceName, blob)

@@ -18,8 +18,8 @@ import (
 	"github.com/topotal/waroom-client-go/waroom"
 )
 
-// The test overwrites and clears the template of two services, so it uses services created by acceptance tests
-// (named "tf-acc-*") rather than a real one such as E2E_WAROOM_SERVICE_NAME.
+// The test overwrites and clears the template of two services, so it creates its own services
+// (named "tf-acc-*", deleted when the test finishes) rather than using a real one such as E2E_WAROOM_SERVICE_NAME.
 func TestAccServiceIncidentDocumentTemplateResource(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)

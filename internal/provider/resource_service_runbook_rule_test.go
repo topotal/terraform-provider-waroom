@@ -65,7 +65,7 @@ func TestServiceRunbookRuleNamespaceValidators(t *testing.T) {
 	}
 }
 
-// The service is one created by acceptance tests ("tf-acc-*"), since the Waroom API cannot delete a service.
+// The service is created for the test ("tf-acc-*") and deleted when the test finishes.
 // The runbooks are created with waroom_runbook in the same config.
 func TestAccServiceRunbookRuleResource(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
