@@ -14,6 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	"github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -39,10 +40,10 @@ type OnCallTeamDataSource struct {
 
 // OnCallTeamDataSourceModel describes the data source data model.
 type OnCallTeamDataSourceModel struct {
-	Id    types.String `tfsdk:"id"`
-	UUID  types.String `tfsdk:"uuid"`
-	Name  types.String `tfsdk:"name"`
-	Color types.String `tfsdk:"color"`
+	Id    types.String   `tfsdk:"id"`
+	UUID  uuidtypes.UUID `tfsdk:"uuid"`
+	Name  types.String   `tfsdk:"name"`
+	Color types.String   `tfsdk:"color"`
 }
 
 // Metadata returns the data source type name.
@@ -78,6 +79,7 @@ func (d *OnCallTeamDataSource) Schema(_ context.Context, _ datasource.SchemaRequ
 				Computed:            true,
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The UUID of the on-call team to look up. Exactly one of `uuid` or `name` must be set.",
 				Optional:            true,
 				Computed:            true,
@@ -125,9 +127,9 @@ func (d *OnCallTeamDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	if !data.UUID.IsNull() {
-		id, err := uuid.Parse(data.UUID.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+		id, diags := data.UUID.ValueUUID()
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
 			return
 		}
 
@@ -192,7 +194,7 @@ func (d *OnCallTeamDataSource) Read(ctx context.Context, req datasource.ReadRequ
 
 func setOnCallTeamDataSourceModel(data *OnCallTeamDataSourceModel, id uuid.UUID, name, color string) {
 	data.Id = types.StringValue(id.String())
-	data.UUID = types.StringValue(id.String())
+	data.UUID = uuidtypes.NewUUIDValue(id)
 	data.Name = types.StringValue(name)
 	data.Color = types.StringValue(color)
 }

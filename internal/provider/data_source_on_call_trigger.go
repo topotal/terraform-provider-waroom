@@ -13,12 +13,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/topotal/waroom-client-go/waroom"
 
-	waroomvalidator "github.com/topotal/terraform-provider-waroom/internal/validator"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 )
 
 // onCallTriggerListPerPage is the page size used when looking up a trigger by name (the API maximum).
@@ -42,26 +41,26 @@ type OnCallTriggerDataSource struct {
 
 // OnCallTriggerDataSourceModel describes the data source data model.
 type OnCallTriggerDataSourceModel struct {
-	Id                 types.String `tfsdk:"id"`
-	UUID               types.String `tfsdk:"uuid"`
-	Name               types.String `tfsdk:"name"`
-	ServiceName        types.String `tfsdk:"service_name"`
-	Enabled            types.Bool   `tfsdk:"enabled"`
-	EventType          types.String `tfsdk:"event_type"`
-	SeverityFilters    types.List   `tfsdk:"severity_filters"`
-	SourceFilters      types.List   `tfsdk:"source_filters"`
-	RetryCount         types.Int64  `tfsdk:"retry_count"`
-	EscalationPolicies types.List   `tfsdk:"escalation_policies"`
+	Id                 types.String   `tfsdk:"id"`
+	UUID               uuidtypes.UUID `tfsdk:"uuid"`
+	Name               types.String   `tfsdk:"name"`
+	ServiceName        types.String   `tfsdk:"service_name"`
+	Enabled            types.Bool     `tfsdk:"enabled"`
+	EventType          types.String   `tfsdk:"event_type"`
+	SeverityFilters    types.List     `tfsdk:"severity_filters"`
+	SourceFilters      types.List     `tfsdk:"source_filters"`
+	RetryCount         types.Int64    `tfsdk:"retry_count"`
+	EscalationPolicies types.List     `tfsdk:"escalation_policies"`
 }
 
 var onCallTriggerEscalationPolicyAttrTypes = map[string]attr.Type{
-	"uuid": types.StringType,
+	"uuid": uuidtypes.UUIDType{},
 	"name": types.StringType,
 }
 
 // onCallTrigger is the API representation shared by the Get and List responses, whose generated types differ.
 type onCallTrigger struct {
-	UUID               string
+	UUID               uuid.UUID
 	Name               string
 	ServiceName        string
 	Enabled            bool
@@ -73,7 +72,7 @@ type onCallTrigger struct {
 }
 
 type onCallTriggerEscalationPolicy struct {
-	UUID string
+	UUID uuid.UUID
 	Name string
 }
 
@@ -113,10 +112,10 @@ func (d *OnCallTriggerDataSource) Schema(_ context.Context, _ datasource.SchemaR
 				Computed:            true,
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The UUID of the trigger to look up. Exactly one of `uuid` or `name` must be set.",
 				Optional:            true,
 				Computed:            true,
-				Validators:          []validator.String{waroomvalidator.UUID()},
 			},
 			"name": schema.StringAttribute{
 				MarkdownDescription: "The name of the trigger to look up. Exactly one of `uuid` or `name` must be set.",
@@ -157,6 +156,7 @@ func (d *OnCallTriggerDataSource) Schema(_ context.Context, _ datasource.SchemaR
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"uuid": schema.StringAttribute{
+							CustomType:          uuidtypes.UUIDType{},
 							MarkdownDescription: "The UUID of the escalation policy.",
 							Computed:            true,
 						},
@@ -192,7 +192,7 @@ func (d *OnCallTriggerDataSource) Read(ctx context.Context, req datasource.ReadR
 
 	var trigger *onCallTrigger
 	if !data.UUID.IsNull() {
-		trigger = d.getByUUID(ctx, data.UUID.ValueString(), resp)
+		trigger = d.getByUUID(ctx, data.UUID, resp)
 	} else {
 		trigger = d.findByName(ctx, data.Name.ValueString(), data.ServiceName.ValueString(), resp)
 	}
@@ -201,7 +201,7 @@ func (d *OnCallTriggerDataSource) Read(ctx context.Context, req datasource.ReadR
 	}
 
 	tflog.Debug(ctx, "read on-call trigger", map[string]any{
-		"uuid":         trigger.UUID,
+		"uuid":         trigger.UUID.String(),
 		"name":         trigger.Name,
 		"service_name": trigger.ServiceName,
 	})
@@ -214,10 +214,10 @@ func (d *OnCallTriggerDataSource) Read(ctx context.Context, req datasource.ReadR
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (d *OnCallTriggerDataSource) getByUUID(ctx context.Context, uuidStr string, resp *datasource.ReadResponse) *onCallTrigger {
-	id, err := uuid.Parse(uuidStr)
-	if err != nil {
-		resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", uuidStr, err))
+func (d *OnCallTriggerDataSource) getByUUID(ctx context.Context, v uuidtypes.UUID, resp *datasource.ReadResponse) *onCallTrigger {
+	id, diags := v.ValueUUID()
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
 		return nil
 	}
 
@@ -227,7 +227,7 @@ func (d *OnCallTriggerDataSource) getByUUID(ctx context.Context, uuidStr string,
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 			resp.Diagnostics.AddError(
 				"On-Call Trigger Not Found",
-				fmt.Sprintf("No Waroom on-call trigger with UUID %q was found.", uuidStr),
+				fmt.Sprintf("No Waroom on-call trigger with UUID %q was found.", id.String()),
 			)
 			return nil
 		}
@@ -291,7 +291,7 @@ func filterOnCallTriggersByName(triggers []onCallTrigger, name string) []onCallT
 
 func onCallTriggerFromGet(t *waroom.OnCallTrigger) *onCallTrigger {
 	out := &onCallTrigger{
-		UUID:        t.UUID.String(),
+		UUID:        t.UUID,
 		Name:        t.Name,
 		ServiceName: t.Service.Name,
 		Enabled:     t.Enabled,
@@ -308,14 +308,14 @@ func onCallTriggerFromGet(t *waroom.OnCallTrigger) *onCallTrigger {
 	}
 	out.EscalationPolicies = make([]onCallTriggerEscalationPolicy, 0, len(t.EscalationPolicies))
 	for _, p := range t.EscalationPolicies {
-		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID.String(), Name: p.Name})
+		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID, Name: p.Name})
 	}
 	return out
 }
 
 func onCallTriggerFromListItem(t *waroom.OnCallTriggerListItem) *onCallTrigger {
 	out := &onCallTrigger{
-		UUID:        t.UUID.String(),
+		UUID:        t.UUID,
 		Name:        t.Name,
 		ServiceName: t.Service.Name,
 		Enabled:     t.Enabled,
@@ -332,15 +332,15 @@ func onCallTriggerFromListItem(t *waroom.OnCallTriggerListItem) *onCallTrigger {
 	}
 	out.EscalationPolicies = make([]onCallTriggerEscalationPolicy, 0, len(t.EscalationPolicies))
 	for _, p := range t.EscalationPolicies {
-		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID.String(), Name: p.Name})
+		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID, Name: p.Name})
 	}
 	return out
 }
 
 // fromAPI copies the trigger into the model.
 func (m *OnCallTriggerDataSourceModel) fromAPI(ctx context.Context, t *onCallTrigger) (diags diag.Diagnostics) {
-	m.Id = types.StringValue(t.UUID)
-	m.UUID = types.StringValue(t.UUID)
+	m.Id = types.StringValue(t.UUID.String())
+	m.UUID = uuidtypes.NewUUIDValue(t.UUID)
 	m.Name = types.StringValue(t.Name)
 	m.ServiceName = types.StringValue(t.ServiceName)
 	m.Enabled = types.BoolValue(t.Enabled)
@@ -356,7 +356,7 @@ func (m *OnCallTriggerDataSourceModel) fromAPI(ctx context.Context, t *onCallTri
 	policies := make([]attr.Value, 0, len(t.EscalationPolicies))
 	for _, p := range t.EscalationPolicies {
 		obj, d := types.ObjectValue(onCallTriggerEscalationPolicyAttrTypes, map[string]attr.Value{
-			"uuid": types.StringValue(p.UUID),
+			"uuid": uuidtypes.NewUUIDValue(p.UUID),
 			"name": types.StringValue(p.Name),
 		})
 		diags.Append(d...)

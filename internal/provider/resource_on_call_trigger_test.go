@@ -19,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	waroom "github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -57,12 +58,19 @@ func TestNewOnCallTriggerResourceModel(t *testing.T) {
 		}
 		return types.SetValueMust(types.StringType, elems)
 	}
+	uuidSet := func(values ...string) types.Set {
+		elems := make([]attr.Value, 0, len(values))
+		for _, v := range values {
+			elems = append(elems, testUUIDValue(v))
+		}
+		return types.SetValueMust(uuidtypes.UUIDType{}, elems)
+	}
 	want := OnCallTriggerResourceModel{
 		Id:          types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
-		UUID:        types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
+		UUID:        testUUIDValue("770e8400-e29b-41d4-a716-446655440001"),
 		Name:        types.StringValue("critical incidents"),
 		ServiceName: types.StringValue("svc"),
-		EscalationPolicyUUIDs: stringSet(
+		EscalationPolicyUUIDs: uuidSet(
 			"880e8400-e29b-41d4-a716-446655440002", // a set: the order does not matter
 			"880e8400-e29b-41d4-a716-446655440001",
 		),

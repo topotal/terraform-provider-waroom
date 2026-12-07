@@ -1,10 +1,13 @@
 package provider
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
 	"github.com/google/uuid"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 // parseServiceScopedImportID splits the import ID of a resource that lives under a service,
@@ -30,4 +33,17 @@ func parseUUIDImportID(importID string) (string, error) {
 		return "", fmt.Errorf("expected import ID format: uuid. Got: %s (%s)", importID, err)
 	}
 	return id.String(), nil
+}
+
+// importStateUUID imports a top-level resource whose import ID is its UUID, setting `uuid` and `id`
+// to the UUID in canonical form.
+func importStateUUID(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	id, err := parseUUIDImportID(req.ID)
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid Import ID", err.Error())
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("uuid"), id)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 }

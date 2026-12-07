@@ -25,6 +25,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"github.com/topotal/waroom-client-go/waroom"
+
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 )
 
 // E2E_WAROOM_ON_CALL_USER_SUB is the sub of an existing user with a verified phone number.
@@ -64,9 +66,9 @@ func TestOnCallTeamStartedAt(t *testing.T) {
 	normalized := time.Date(2026, 1, 5, 10, 0, 0, 0, time.FixedZone("JST", 9*60*60))
 	changed := normalized.AddDate(0, 0, 7)
 
-	prior := &OnCallTeamRotationModel{UUID: types.StringValue(rotationUUID), StartedAt: types.StringValue(configured)}
-	otherPrior := &OnCallTeamRotationModel{UUID: types.StringValue("other"), StartedAt: types.StringValue(configured)}
-	unknownPrior := &OnCallTeamRotationModel{UUID: types.StringUnknown(), StartedAt: types.StringValue(configured)}
+	prior := &OnCallTeamRotationModel{UUID: testUUIDValue(rotationUUID), StartedAt: types.StringValue(configured)}
+	otherPrior := &OnCallTeamRotationModel{UUID: testUUIDValue("other"), StartedAt: types.StringValue(configured)}
+	unknownPrior := &OnCallTeamRotationModel{UUID: uuidtypes.NewUUIDUnknown(), StartedAt: types.StringValue(configured)}
 	recorded := map[string]time.Time{rotationUUID: normalized.UTC()}
 
 	cases := []struct {
@@ -81,7 +83,7 @@ func TestOnCallTeamStartedAt(t *testing.T) {
 		{"read keeps the configured value while the API value is unchanged", normalized, prior, recorded, false, configured},
 		{"read uses the API value when it changed outside Terraform", changed, prior, recorded, false, changed.Format(time.RFC3339)},
 		{"read uses the API value when nothing was recorded", normalized, prior, nil, false, "2026-01-05T10:00:00+09:00"},
-		{"read keeps a value equal to the API value without a record", normalized, &OnCallTeamRotationModel{UUID: types.StringValue(rotationUUID), StartedAt: types.StringValue("2026-01-05T01:00:00Z")}, nil, false, "2026-01-05T01:00:00Z"},
+		{"read keeps a value equal to the API value without a record", normalized, &OnCallTeamRotationModel{UUID: testUUIDValue(rotationUUID), StartedAt: types.StringValue("2026-01-05T01:00:00Z")}, nil, false, "2026-01-05T01:00:00Z"},
 		{"read uses the API value for another rotation", normalized, otherPrior, recorded, false, "2026-01-05T10:00:00+09:00"},
 		{"no prior rotation (import)", normalized, nil, nil, false, "2026-01-05T10:00:00+09:00"},
 	}
@@ -153,8 +155,8 @@ func TestOnCallTeamStateFromAPI_ReadMatchesRotationsByUUID(t *testing.T) {
 
 	const configuredA, configuredB = "2026-01-08T00:30:00+09:00", "2026-01-06T12:00:00+09:00"
 	prior := []OnCallTeamRotationModel{
-		{UUID: types.StringValue(uuidA), StartedAt: types.StringValue(configuredA)},
-		{UUID: types.StringValue(uuidB), StartedAt: types.StringValue(configuredB)},
+		{UUID: testUUIDValue(uuidA), StartedAt: types.StringValue(configuredA)},
+		{UUID: testUUIDValue(uuidB), StartedAt: types.StringValue(configuredB)},
 	}
 	recorded := map[string]time.Time{uuidA: team.Rotations[1].StartedAt, uuidB: team.Rotations[2].StartedAt}
 

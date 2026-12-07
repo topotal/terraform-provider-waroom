@@ -179,9 +179,9 @@ func testAccCreateOnCallTrigger(t *testing.T, client *waroom.Client, name, servi
 
 func TestFilterOnCallTriggersByName(t *testing.T) {
 	triggers := []onCallTrigger{
-		{UUID: "1", Name: "critical", ServiceName: "a"},
-		{UUID: "2", Name: "minor", ServiceName: "a"},
-		{UUID: "3", Name: "critical", ServiceName: "b"},
+		{Name: "critical", ServiceName: "a"},
+		{Name: "minor", ServiceName: "a"},
+		{Name: "critical", ServiceName: "b"},
 	}
 
 	tests := []struct {
@@ -189,15 +189,15 @@ func TestFilterOnCallTriggersByName(t *testing.T) {
 		in   []onCallTrigger
 		want []string
 	}{
-		{name: "critical", in: triggers, want: []string{"1", "3"}},
-		{name: "minor", in: triggers, want: []string{"2"}},
+		{name: "critical", in: triggers, want: []string{"a", "b"}},
+		{name: "minor", in: triggers, want: []string{"a"}},
 		{name: "Critical", in: triggers, want: nil},
 		{name: "critical", in: nil, want: nil},
 	}
 	for _, tt := range tests {
 		var got []string
 		for _, m := range filterOnCallTriggersByName(tt.in, tt.name) {
-			got = append(got, m.UUID)
+			got = append(got, m.ServiceName)
 		}
 		if !reflect.DeepEqual(got, tt.want) {
 			t.Errorf("filterOnCallTriggersByName(%q) = %v, want %v", tt.name, got, tt.want)
@@ -260,7 +260,7 @@ func TestOnCallTriggerDataSourceModel_fromAPI(t *testing.T) {
 		t.Fatalf("escalation_policies has %d elements, want 1", len(policies))
 	}
 	attrs := policies[0].(types.Object).Attributes()
-	if !attrs["uuid"].Equal(types.StringValue("880e8400-e29b-41d4-a716-446655440001")) || !attrs["name"].Equal(types.StringValue("primary")) {
+	if !attrs["uuid"].Equal(testUUIDValue("880e8400-e29b-41d4-a716-446655440001")) || !attrs["name"].Equal(types.StringValue("primary")) {
 		t.Errorf("escalation_policies[0] = %v", attrs)
 	}
 }

@@ -44,24 +44,24 @@ func TestNewOnCallEscalationPolicyDataSourceModel(t *testing.T) {
 
 	want := OnCallEscalationPolicyDataSourceModel{
 		Id:            types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
-		UUID:          types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
+		UUID:          testUUIDValue("770e8400-e29b-41d4-a716-446655440001"),
 		Name:          types.StringValue("Primary escalation"),
 		Timezone:      types.StringValue("Asia/Tokyo"),
 		CallDepth:     types.Int64Value(2),
 		CallTraversal: types.StringValue("breadth_first"),
 		Steps: []OnCallEscalationPolicyStepModel{{
-			UUID:             types.StringValue("770e8400-e29b-41d4-a716-446655440011"),
+			UUID:             testUUIDValue("770e8400-e29b-41d4-a716-446655440011"),
 			Position:         types.Int64Value(0),
 			StepType:         types.StringValue("fallback"),
 			SimultaneousCall: types.BoolValue(true),
 			Team: OnCallEscalationPolicyStepTeamModel{
-				UUID:  types.StringValue("880e8400-e29b-41d4-a716-446655440001"),
+				UUID:  testUUIDValue("880e8400-e29b-41d4-a716-446655440001"),
 				Name:  types.StringValue("SRE"),
 				Color: types.StringValue("FF0000"),
 			},
 		}},
 		TimeSlots: []OnCallEscalationPolicyTimeSlotModel{{
-			UUID:      types.StringValue("770e8400-e29b-41d4-a716-446655440021"),
+			UUID:      testUUIDValue("770e8400-e29b-41d4-a716-446655440021"),
 			DayOfWeek: types.Int64Value(1),
 			StartTime: types.StringValue("22:00"),
 			EndTime:   types.StringValue("02:00"),
