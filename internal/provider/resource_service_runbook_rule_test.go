@@ -95,11 +95,10 @@ func TestAccServiceRunbookRuleResource(t *testing.T) {
 				Config:      testAccServiceRunbookRuleResourceConfig(serviceName, prefix, "db", "title", 10, fmt.Sprintf("%q", namespaceA[1:])),
 				ExpectError: regexp.MustCompile(`must start with`),
 			},
-			// The API rejects an invalid regular expression. The client does not surface the 422 message yet
-			// (topotal/waroom-client-go#196), so only the status is checked.
+			// The API rejects an invalid regular expression with a 422 and its reason.
 			{
 				Config:      testAccServiceRunbookRuleResourceConfig(serviceName, prefix, "(", "title", 10, "waroom_runbook.a.namespace"),
-				ExpectError: regexp.MustCompile(`422`),
+				ExpectError: regexp.MustCompile(`422\s+Unprocessable\s+Entity:\s+Pattern\s+is\s+not\s+a\s+valid\s+regular\s+expression`),
 			},
 			// Create and Read
 			{
