@@ -4,22 +4,24 @@ page_title: "waroom_service Resource - waroom"
 subcategory: ""
 description: |-
   Manages a Waroom service. A service is the unit that incidents, labels and other settings belong to.
-  ~> Note: The Waroom API does not support deleting or renaming a service. Destroying this resource only removes it from the Terraform state; the service remains in Waroom. Changing name creates a new service and leaves the old one in Waroom.
+  ~> Warning: Deleting a service also deletes its incidents and the other resources that belong to it. To protect against accidental deletion, deletion_protection defaults to true: while it is true, destroying this resource fails and the service is kept. This also blocks the replacement caused by changing name, since the Waroom API cannot rename a service. To delete or replace the service, set deletion_protection = false and apply first.
 ---
 
 # waroom_service (Resource)
 
 Manages a Waroom service. A service is the unit that incidents, labels and other settings belong to.
 
-~> **Note:** The Waroom API does not support deleting or renaming a service. Destroying this resource only removes it from the Terraform state; the service remains in Waroom. Changing `name` creates a new service and leaves the old one in Waroom.
+~> **Warning:** Deleting a service also deletes its incidents and the other resources that belong to it. To protect against accidental deletion, `deletion_protection` defaults to `true`: while it is `true`, destroying this resource fails and the service is kept. This also blocks the replacement caused by changing `name`, since the Waroom API cannot rename a service. To delete or replace the service, set `deletion_protection = false` and apply first.
 
 ## Example Usage
 
 ```terraform
-# Note: the Waroom API cannot delete a service.
-# Destroying this resource only removes it from the Terraform state.
 resource "waroom_service" "example" {
   name = "my-service"
+
+  # Defaults to true. Set to false and apply before destroying or renaming the service.
+  # Deleting a service also deletes its incidents and other resources.
+  deletion_protection = true
 }
 ```
 
@@ -28,7 +30,11 @@ resource "waroom_service" "example" {
 
 ### Required
 
-- `name` (String) The name of the service. Letters, digits, underscores, hyphens, Hiragana, Katakana and Kanji are allowed. Changing this forces a new resource to be created.
+- `name` (String) The name of the service. Letters, digits, underscores, hyphens, Hiragana, Katakana and Kanji are allowed. Changing this forces a new resource to be created, which deletes the existing service and requires `deletion_protection = false`.
+
+### Optional
+
+- `deletion_protection` (Boolean) Whether Terraform is prevented from deleting the service. While this is `true`, destroying or replacing this resource fails. This setting exists only in the Terraform state; the Waroom API does not know about it. Imported services, and services created by provider versions without this attribute, get `true`. Defaults to `true`.
 
 ### Read-Only
 

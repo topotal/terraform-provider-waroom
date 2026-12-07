@@ -18,6 +18,7 @@ func TestAccServiceDataSource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { testAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckServiceDestroy(t, name),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccServiceDataSourceConfig(name),
@@ -37,7 +38,8 @@ func TestAccServiceDataSource(t *testing.T) {
 func testAccServiceDataSourceConfig(name string) string {
 	return fmt.Sprintf(`
 resource "waroom_service" "test" {
-  name = %[1]q
+  name                = %[1]q
+  deletion_protection = false
 }
 
 data "waroom_service" "test" {

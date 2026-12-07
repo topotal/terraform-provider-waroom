@@ -125,17 +125,13 @@ func testAccWaroomClient(t *testing.T) *waroom.Client {
 }
 
 // testAccOnCallTriggerService returns E2E_WAROOM_SERVICE_NAME, or creates a service when it is unset.
-// The Waroom API cannot delete a service, so a created service remains in Waroom.
+// A created service is deleted when the test finishes.
 func testAccOnCallTriggerService(t *testing.T, client *waroom.Client) string {
 	t.Helper()
 	if name := os.Getenv("E2E_WAROOM_SERVICE_NAME"); name != "" {
 		return name
 	}
-	svc, err := client.Services.Create(context.Background(), waroom.CreateServiceReq{Name: acctest.RandomWithPrefix("tf-acc")})
-	if err != nil {
-		t.Fatalf("create service: %s", err)
-	}
-	return svc.Name
+	return testAccServices(t, 1)[0]
 }
 
 func testAccCreateOnCallEscalationPolicy(t *testing.T, client *waroom.Client, name string) *waroom.CreatedOnCallEscalationPolicy {
