@@ -72,7 +72,7 @@ type OnCallTriggerResourceModel struct {
 
 // onCallTriggerResourceValues holds the set attributes of the model as Go values.
 type onCallTriggerResourceValues struct {
-	EscalationPolicyUUIDs []string
+	EscalationPolicyUUIDs []uuid.UUID
 	SeverityFilters       []string
 	SourceFilters         []string
 }
@@ -239,8 +239,8 @@ func (r *OnCallTriggerResource) Create(ctx context.Context, req resource.CreateR
 
 	// Save the ID first so that the trigger is tracked (and tainted) even if reading the response fails.
 	// Otherwise a live trigger, which may page people, would be left outside Terraform.
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), created.UUID)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("uuid"), created.UUID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), created.UUID.String())...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("uuid"), created.UUID.String())...)
 
 	// The create response has the same shape as the get response.
 	trigger, err := toOnCallTrigger(created)
@@ -273,7 +273,13 @@ func (r *OnCallTriggerResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	trigger, err := r.client.OnCallTriggers.Get(ctx, waroom.GetOnCallTriggerParams{UUID: data.UUID.ValueString()})
+	id, err := uuid.Parse(data.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	trigger, err := r.client.OnCallTriggers.Get(ctx, waroom.GetOnCallTriggerParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -330,7 +336,13 @@ func (r *OnCallTriggerResource) Update(ctx context.Context, req resource.UpdateR
 		ureq.SourceFilters = append(ureq.SourceFilters, waroom.UpdateOnCallTriggerSourceFilter(v))
 	}
 
-	updated, err := r.client.OnCallTriggers.Update(ctx, ureq, waroom.UpdateOnCallTriggerParams{UUID: state.UUID.ValueString()})
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	updated, err := r.client.OnCallTriggers.Update(ctx, ureq, waroom.UpdateOnCallTriggerParams{UUID: id})
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("UpdateOnCallTrigger, got error: %s", err))
 		return
@@ -367,7 +379,13 @@ func (r *OnCallTriggerResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	err := r.client.OnCallTriggers.Delete(ctx, waroom.DeleteOnCallTriggerParams{UUID: state.UUID.ValueString()})
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	err = r.client.OnCallTriggers.Delete(ctx, waroom.DeleteOnCallTriggerParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -402,21 +420,30 @@ func (r *OnCallTriggerResource) ImportState(ctx context.Context, req resource.Im
 func (m *OnCallTriggerResourceModel) expand(ctx context.Context) (onCallTriggerResourceValues, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	values := onCallTriggerResourceValues{
-		EscalationPolicyUUIDs: []string{},
+		EscalationPolicyUUIDs: []uuid.UUID{},
 		SeverityFilters:       []string{},
 		SourceFilters:         []string{},
 	}
+	policyUUIDs := []string{}
 	for _, s := range []struct {
 		set types.Set
 		dst *[]string
 	}{
-		{m.EscalationPolicyUUIDs, &values.EscalationPolicyUUIDs},
+		{m.EscalationPolicyUUIDs, &policyUUIDs},
 		{m.SeverityFilters, &values.SeverityFilters},
 		{m.SourceFilters, &values.SourceFilters},
 	} {
 		if !s.set.IsNull() && !s.set.IsUnknown() {
 			diags.Append(s.set.ElementsAs(ctx, s.dst, false)...)
 		}
+	}
+	for _, v := range policyUUIDs {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			diags.AddAttributeError(path.Root("escalation_policy_uuids"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", v, err))
+			continue
+		}
+		values.EscalationPolicyUUIDs = append(values.EscalationPolicyUUIDs, id)
 	}
 	return values, diags
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -124,7 +125,13 @@ func (d *OnCallTeamDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	}
 
 	if !data.UUID.IsNull() {
-		team, err := d.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: data.UUID.ValueString()})
+		id, err := uuid.Parse(data.UUID.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+			return
+		}
+
+		team, err := d.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: id})
 		if err != nil {
 			var apiErr *waroom.APIError
 			if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -183,9 +190,9 @@ func (d *OnCallTeamDataSource) Read(ctx context.Context, req datasource.ReadRequ
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func setOnCallTeamDataSourceModel(data *OnCallTeamDataSourceModel, uuid, name, color string) {
-	data.Id = types.StringValue(uuid)
-	data.UUID = types.StringValue(uuid)
+func setOnCallTeamDataSourceModel(data *OnCallTeamDataSourceModel, id uuid.UUID, name, color string) {
+	data.Id = types.StringValue(id.String())
+	data.UUID = types.StringValue(id.String())
 	data.Name = types.StringValue(name)
 	data.Color = types.StringValue(color)
 }

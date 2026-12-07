@@ -8,6 +8,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/compare"
@@ -354,16 +355,20 @@ func testAccOnCallEscalationPolicyChildUUIDs(client *waroom.Client, s *terraform
 	if !ok {
 		return nil, fmt.Errorf("resource %s not found in state", addr)
 	}
-	policy, err := client.OnCallEscalationPolicies.Get(context.Background(), waroom.GetOnCallEscalationPolicyParams{UUID: rs.Primary.Attributes["uuid"]})
+	id, err := uuid.Parse(rs.Primary.Attributes["uuid"])
+	if err != nil {
+		return nil, err
+	}
+	policy, err := client.OnCallEscalationPolicies.Get(context.Background(), waroom.GetOnCallEscalationPolicyParams{UUID: id})
 	if err != nil {
 		return nil, err
 	}
 	var uuids []string
 	for _, step := range policy.Steps {
-		uuids = append(uuids, step.UUID)
+		uuids = append(uuids, step.UUID.String())
 	}
 	for _, slot := range policy.TimeSlots {
-		uuids = append(uuids, slot.UUID)
+		uuids = append(uuids, slot.UUID.String())
 	}
 	return uuids, nil
 }
@@ -401,7 +406,11 @@ func testAccCheckOnCallEscalationPolicyDestroy(client *waroom.Client) resource.T
 			if rs.Type != "waroom_on_call_escalation_policy" {
 				continue
 			}
-			_, err := client.OnCallEscalationPolicies.Get(context.Background(), waroom.GetOnCallEscalationPolicyParams{UUID: rs.Primary.Attributes["uuid"]})
+			id, err := uuid.Parse(rs.Primary.Attributes["uuid"])
+			if err != nil {
+				return err
+			}
+			_, err = client.OnCallEscalationPolicies.Get(context.Background(), waroom.GetOnCallEscalationPolicyParams{UUID: id})
 			if err == nil {
 				return fmt.Errorf("on-call escalation policy %s still exists", rs.Primary.Attributes["uuid"])
 			}

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -35,8 +36,8 @@ func TestAccOnCallTriggerDataSource(t *testing.T) {
 
 	const ds = "data.waroom_on_call_trigger.test"
 	allAttrs := []statecheck.StateCheck{
-		statecheck.ExpectKnownValue(ds, tfjsonpath.New("id"), knownvalue.StringExact(trigger.UUID)),
-		statecheck.ExpectKnownValue(ds, tfjsonpath.New("uuid"), knownvalue.StringExact(trigger.UUID)),
+		statecheck.ExpectKnownValue(ds, tfjsonpath.New("id"), knownvalue.StringExact(trigger.UUID.String())),
+		statecheck.ExpectKnownValue(ds, tfjsonpath.New("uuid"), knownvalue.StringExact(trigger.UUID.String())),
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("name"), knownvalue.StringExact(trigger.Name)),
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("service_name"), knownvalue.StringExact(serviceName)),
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("enabled"), knownvalue.Bool(false)),
@@ -52,13 +53,13 @@ func TestAccOnCallTriggerDataSource(t *testing.T) {
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("retry_count"), knownvalue.Int64Exact(2)),
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("escalation_policies"), knownvalue.ListExact([]knownvalue.Check{
 			knownvalue.ObjectExact(map[string]knownvalue.Check{
-				"uuid": knownvalue.StringExact(policy.UUID),
+				"uuid": knownvalue.StringExact(policy.UUID.String()),
 				"name": knownvalue.StringExact(policy.Name),
 			}),
 		})),
 	}
 	uuidOnly := []statecheck.StateCheck{
-		statecheck.ExpectKnownValue(ds, tfjsonpath.New("uuid"), knownvalue.StringExact(trigger.UUID)),
+		statecheck.ExpectKnownValue(ds, tfjsonpath.New("uuid"), knownvalue.StringExact(trigger.UUID.String())),
 		statecheck.ExpectKnownValue(ds, tfjsonpath.New("service_name"), knownvalue.StringExact(serviceName)),
 	}
 
@@ -154,12 +155,12 @@ func testAccCreateOnCallEscalationPolicy(t *testing.T, client *waroom.Client, na
 	return policy
 }
 
-func testAccCreateOnCallTrigger(t *testing.T, client *waroom.Client, name, serviceName, policyUUID string) *waroom.CreatedOnCallTrigger {
+func testAccCreateOnCallTrigger(t *testing.T, client *waroom.Client, name, serviceName string, policyUUID uuid.UUID) *waroom.CreatedOnCallTrigger {
 	t.Helper()
 	trigger, err := client.OnCallTriggers.Create(context.Background(), waroom.CreateOnCallTriggerReq{
 		Name:                  name,
 		ServiceName:           serviceName,
-		EscalationPolicyUuids: []string{policyUUID},
+		EscalationPolicyUuids: []uuid.UUID{policyUUID},
 		SeverityFilters:       []waroom.CreateOnCallTriggerSeverityFilter{"critical", "high"},
 		SourceFilters:         []waroom.CreateOnCallTriggerSourceFilter{"integration", "web"},
 		Enabled:               waroom.NewOptBool(false), // never call anyone from a test
@@ -207,7 +208,7 @@ func TestFilterOnCallTriggersByName(t *testing.T) {
 func TestOnCallTriggerDataSourceModel_fromAPI(t *testing.T) {
 	ctx := context.Background()
 	got := &waroom.OnCallTrigger{
-		UUID:       "770e8400-e29b-41d4-a716-446655440001",
+		UUID:       uuid.MustParse("770e8400-e29b-41d4-a716-446655440001"),
 		Name:       "critical incidents",
 		Enabled:    true,
 		EventType:  "incident_created",
@@ -217,7 +218,7 @@ func TestOnCallTriggerDataSourceModel_fromAPI(t *testing.T) {
 	got.SeverityFilters = append(got.SeverityFilters, "critical", "high")
 	got.SourceFilters = append(got.SourceFilters, "integration")
 	got.EscalationPolicies = slices.Grow(got.EscalationPolicies, 1)[:1] // the element type is internal to the client
-	got.EscalationPolicies[0].UUID = "880e8400-e29b-41d4-a716-446655440001"
+	got.EscalationPolicies[0].UUID = uuid.MustParse("880e8400-e29b-41d4-a716-446655440001")
 	got.EscalationPolicies[0].Name = "primary"
 
 	var m OnCallTriggerDataSourceModel
@@ -266,7 +267,7 @@ func TestOnCallTriggerDataSourceModel_fromAPI(t *testing.T) {
 
 func TestOnCallTriggerDataSourceModel_fromAPI_empty(t *testing.T) {
 	var m OnCallTriggerDataSourceModel
-	if diags := m.fromAPI(context.Background(), onCallTriggerFromListItem(&waroom.OnCallTriggerListItem{UUID: "x", Name: "n"})); diags.HasError() {
+	if diags := m.fromAPI(context.Background(), onCallTriggerFromListItem(&waroom.OnCallTriggerListItem{UUID: uuid.New(), Name: "n"})); diags.HasError() {
 		t.Fatalf("fromAPI: %v", diags)
 	}
 

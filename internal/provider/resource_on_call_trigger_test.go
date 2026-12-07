@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/compare"
@@ -80,7 +81,7 @@ func TestNewOnCallTriggerResourceModel(t *testing.T) {
 }
 
 func TestNewOnCallTriggerResourceModel_Empty(t *testing.T) {
-	got, diags := newOnCallTriggerResourceModel(context.Background(), &waroom.OnCallTrigger{UUID: "x", Name: "n"})
+	got, diags := newOnCallTriggerResourceModel(context.Background(), &waroom.OnCallTrigger{UUID: uuid.New(), Name: "n"})
 	if diags.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", diags)
 	}
@@ -251,7 +252,11 @@ func testAccCheckOnCallTriggerDestroy(client *waroom.Client) resource.TestCheckF
 			if rs.Type != "waroom_on_call_trigger" {
 				continue
 			}
-			_, err := client.OnCallTriggers.Get(context.Background(), waroom.GetOnCallTriggerParams{UUID: rs.Primary.Attributes["uuid"]})
+			id, err := uuid.Parse(rs.Primary.Attributes["uuid"])
+			if err != nil {
+				return err
+			}
+			_, err = client.OnCallTriggers.Get(context.Background(), waroom.GetOnCallTriggerParams{UUID: id})
 			if err == nil {
 				return fmt.Errorf("on-call trigger %s still exists", rs.Primary.Attributes["uuid"])
 			}

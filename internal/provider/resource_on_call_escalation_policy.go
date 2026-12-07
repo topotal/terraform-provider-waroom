@@ -274,8 +274,13 @@ func (r *OnCallEscalationPolicyResource) Create(ctx context.Context, req resourc
 		creq.CallDepth.SetTo(int(plan.CallDepth.ValueInt64()))
 	}
 	creq.CallTraversal.SetTo(waroom.CreateOnCallEscalationPolicyCallTraversal(plan.CallTraversal.ValueString()))
-	for _, step := range steps {
-		s := waroom.CreateOnCallEscalationPolicyStep{TeamUUID: step.TeamUUID.ValueString()}
+	for i, step := range steps {
+		teamUUID, err := uuid.Parse(step.TeamUUID.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("steps").AtListIndex(i).AtName("team_uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", step.TeamUUID.ValueString(), err))
+			return
+		}
+		s := waroom.CreateOnCallEscalationPolicyStep{TeamUUID: teamUUID}
 		s.StepType.SetTo(waroom.CreateOnCallEscalationPolicyStepType(step.StepType.ValueString()))
 		s.SimultaneousCall.SetTo(step.SimultaneousCall.ValueBool())
 		creq.Steps = append(creq.Steps, s)
@@ -324,7 +329,13 @@ func (r *OnCallEscalationPolicyResource) Read(ctx context.Context, req resource.
 		return
 	}
 
-	policy, err := r.client.OnCallEscalationPolicies.Get(ctx, waroom.GetOnCallEscalationPolicyParams{UUID: data.UUID.ValueString()})
+	id, err := uuid.Parse(data.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	policy, err := r.client.OnCallEscalationPolicies.Get(ctx, waroom.GetOnCallEscalationPolicyParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -380,8 +391,13 @@ func (r *OnCallEscalationPolicyResource) Update(ctx context.Context, req resourc
 	// A non-nil empty slice is sent as [] and clears the steps.
 	if !plan.Steps.Equal(state.Steps) {
 		ureq.Steps = make([]waroom.UpdateOnCallEscalationPolicyStep, 0, len(steps))
-		for _, step := range steps {
-			s := waroom.UpdateOnCallEscalationPolicyStep{TeamUUID: step.TeamUUID.ValueString()}
+		for i, step := range steps {
+			teamUUID, err := uuid.Parse(step.TeamUUID.ValueString())
+			if err != nil {
+				resp.Diagnostics.AddAttributeError(path.Root("steps").AtListIndex(i).AtName("team_uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", step.TeamUUID.ValueString(), err))
+				return
+			}
+			s := waroom.UpdateOnCallEscalationPolicyStep{TeamUUID: teamUUID}
 			s.StepType.SetTo(waroom.UpdateOnCallEscalationPolicyStepType(step.StepType.ValueString()))
 			s.SimultaneousCall.SetTo(step.SimultaneousCall.ValueBool())
 			ureq.Steps = append(ureq.Steps, s)
@@ -398,7 +414,13 @@ func (r *OnCallEscalationPolicyResource) Update(ctx context.Context, req resourc
 		}
 	}
 
-	updated, err := r.client.OnCallEscalationPolicies.Update(ctx, ureq, waroom.UpdateOnCallEscalationPolicyParams{UUID: state.UUID.ValueString()})
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	updated, err := r.client.OnCallEscalationPolicies.Update(ctx, ureq, waroom.UpdateOnCallEscalationPolicyParams{UUID: id})
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("UpdateOnCallEscalationPolicy, got error: %s", err))
 		return
@@ -434,7 +456,13 @@ func (r *OnCallEscalationPolicyResource) Delete(ctx context.Context, req resourc
 		return
 	}
 
-	err := r.client.OnCallEscalationPolicies.Delete(ctx, waroom.DeleteOnCallEscalationPolicyParams{UUID: state.UUID.ValueString()})
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	err = r.client.OnCallEscalationPolicies.Delete(ctx, waroom.DeleteOnCallEscalationPolicyParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -508,8 +536,8 @@ func newOnCallEscalationPolicyResourceModel(policy *waroom.OnCallEscalationPolic
 	var diags diag.Diagnostics
 
 	data := OnCallEscalationPolicyResourceModel{
-		Id:            types.StringValue(policy.UUID),
-		UUID:          types.StringValue(policy.UUID),
+		Id:            types.StringValue(policy.UUID.String()),
+		UUID:          types.StringValue(policy.UUID.String()),
 		Name:          types.StringValue(policy.Name),
 		Timezone:      types.StringValue(policy.Timezone),
 		CallDepth:     types.Int64Null(),
@@ -523,7 +551,7 @@ func newOnCallEscalationPolicyResourceModel(policy *waroom.OnCallEscalationPolic
 	steps := make([]attr.Value, 0, len(policy.Steps))
 	for _, step := range policy.Steps {
 		obj, d := types.ObjectValue(onCallEscalationPolicyStepAttrTypes, map[string]attr.Value{
-			"team_uuid":         types.StringValue(step.Team.UUID),
+			"team_uuid":         types.StringValue(step.Team.UUID.String()),
 			"step_type":         types.StringValue(string(step.StepType)),
 			"simultaneous_call": types.BoolValue(step.SimultaneousCall),
 		})
