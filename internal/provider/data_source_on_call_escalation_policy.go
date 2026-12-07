@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	waroom "github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -38,7 +39,7 @@ type OnCallEscalationPolicyDataSource struct {
 // OnCallEscalationPolicyDataSourceModel describes the data source data model.
 type OnCallEscalationPolicyDataSourceModel struct {
 	Id            types.String                          `tfsdk:"id"`
-	UUID          types.String                          `tfsdk:"uuid"`
+	UUID          uuidtypes.UUID                        `tfsdk:"uuid"`
 	Name          types.String                          `tfsdk:"name"`
 	Timezone      types.String                          `tfsdk:"timezone"`
 	CallDepth     types.Int64                           `tfsdk:"call_depth"`
@@ -49,7 +50,7 @@ type OnCallEscalationPolicyDataSourceModel struct {
 
 // OnCallEscalationPolicyStepModel describes a step of an escalation policy.
 type OnCallEscalationPolicyStepModel struct {
-	UUID             types.String                        `tfsdk:"uuid"`
+	UUID             uuidtypes.UUID                      `tfsdk:"uuid"`
 	Position         types.Int64                         `tfsdk:"position"`
 	StepType         types.String                        `tfsdk:"step_type"`
 	SimultaneousCall types.Bool                          `tfsdk:"simultaneous_call"`
@@ -58,17 +59,17 @@ type OnCallEscalationPolicyStepModel struct {
 
 // OnCallEscalationPolicyStepTeamModel describes the on-call team called in a step.
 type OnCallEscalationPolicyStepTeamModel struct {
-	UUID  types.String `tfsdk:"uuid"`
-	Name  types.String `tfsdk:"name"`
-	Color types.String `tfsdk:"color"`
+	UUID  uuidtypes.UUID `tfsdk:"uuid"`
+	Name  types.String   `tfsdk:"name"`
+	Color types.String   `tfsdk:"color"`
 }
 
 // OnCallEscalationPolicyTimeSlotModel describes a time slot of an escalation policy.
 type OnCallEscalationPolicyTimeSlotModel struct {
-	UUID      types.String `tfsdk:"uuid"`
-	DayOfWeek types.Int64  `tfsdk:"day_of_week"`
-	StartTime types.String `tfsdk:"start_time"`
-	EndTime   types.String `tfsdk:"end_time"`
+	UUID      uuidtypes.UUID `tfsdk:"uuid"`
+	DayOfWeek types.Int64    `tfsdk:"day_of_week"`
+	StartTime types.String   `tfsdk:"start_time"`
+	EndTime   types.String   `tfsdk:"end_time"`
 }
 
 // Metadata returns the data source type name.
@@ -106,6 +107,7 @@ func (d *OnCallEscalationPolicyDataSource) Schema(_ context.Context, _ datasourc
 				Computed:            true,
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The UUID of the escalation policy to look up. Exactly one of `uuid` or `name` must be set.",
 				Optional:            true,
 				Computed:            true,
@@ -135,6 +137,7 @@ func (d *OnCallEscalationPolicyDataSource) Schema(_ context.Context, _ datasourc
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"uuid": schema.StringAttribute{
+							CustomType:          uuidtypes.UUIDType{},
 							MarkdownDescription: "The UUID of the step.",
 							Computed:            true,
 						},
@@ -155,6 +158,7 @@ func (d *OnCallEscalationPolicyDataSource) Schema(_ context.Context, _ datasourc
 							Computed:            true,
 							Attributes: map[string]schema.Attribute{
 								"uuid": schema.StringAttribute{
+									CustomType:          uuidtypes.UUIDType{},
 									MarkdownDescription: "The UUID of the on-call team.",
 									Computed:            true,
 								},
@@ -177,6 +181,7 @@ func (d *OnCallEscalationPolicyDataSource) Schema(_ context.Context, _ datasourc
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"uuid": schema.StringAttribute{
+							CustomType:          uuidtypes.UUIDType{},
 							MarkdownDescription: "The UUID of the time slot.",
 							Computed:            true,
 						},
@@ -223,9 +228,9 @@ func (d *OnCallEscalationPolicyDataSource) Read(ctx context.Context, req datasou
 
 	var id uuid.UUID
 	if !data.UUID.IsNull() {
-		parsed, err := uuid.Parse(data.UUID.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+		parsed, diags := data.UUID.ValueUUID()
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
 			return
 		}
 		id = parsed
@@ -298,7 +303,7 @@ func (d *OnCallEscalationPolicyDataSource) findOnCallEscalationPolicyUUIDsByName
 func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPolicy) OnCallEscalationPolicyDataSourceModel {
 	data := OnCallEscalationPolicyDataSourceModel{
 		Id:            types.StringValue(policy.UUID.String()),
-		UUID:          types.StringValue(policy.UUID.String()),
+		UUID:          uuidtypes.NewUUIDValue(policy.UUID),
 		Name:          types.StringValue(policy.Name),
 		Timezone:      types.StringValue(policy.Timezone),
 		CallDepth:     types.Int64Null(),
@@ -311,12 +316,12 @@ func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPol
 	}
 	for _, step := range policy.Steps {
 		data.Steps = append(data.Steps, OnCallEscalationPolicyStepModel{
-			UUID:             types.StringValue(step.UUID.String()),
+			UUID:             uuidtypes.NewUUIDValue(step.UUID),
 			Position:         types.Int64Value(int64(step.Position)),
 			StepType:         types.StringValue(string(step.StepType)),
 			SimultaneousCall: types.BoolValue(step.SimultaneousCall),
 			Team: OnCallEscalationPolicyStepTeamModel{
-				UUID:  types.StringValue(step.Team.UUID.String()),
+				UUID:  uuidtypes.NewUUIDValue(step.Team.UUID),
 				Name:  types.StringValue(step.Team.Name),
 				Color: types.StringValue(step.Team.Color),
 			},
@@ -324,7 +329,7 @@ func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPol
 	}
 	for _, slot := range policy.TimeSlots {
 		data.TimeSlots = append(data.TimeSlots, OnCallEscalationPolicyTimeSlotModel{
-			UUID:      types.StringValue(slot.UUID.String()),
+			UUID:      uuidtypes.NewUUIDValue(slot.UUID),
 			DayOfWeek: types.Int64Value(int64(slot.DayOfWeek)),
 			StartTime: types.StringValue(slot.StartTime),
 			EndTime:   types.StringValue(slot.EndTime),

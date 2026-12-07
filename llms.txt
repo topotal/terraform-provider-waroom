@@ -86,6 +86,7 @@ Versions are pinned in `go.mod`; check it instead of hard-coding them here.
 3. Add unit tests and acceptance tests
 4. Follow Terraform Plugin Framework documentation (linked above)
 5. Use the Waroom Client SDK (`waroom-client-go`) for API interactions
+6. Give UUID attributes (`uuid`, `*_uuid`, and the elements of `*_uuids`) `CustomType: uuidtypes.UUIDType{}` (`internal/uuidtypes`). It validates the value; use `ValueUUID()` to get the `uuid.UUID` the client takes and `uuidtypes.NewUUIDValue` to store one from a response. Import a top-level resource by UUID with `importStateUUID`.
 
 ### Testing Approach
 

@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	"github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -37,12 +38,12 @@ type ServiceLabelDataSource struct {
 
 // ServiceLabelDataSourceModel describes the data source data model.
 type ServiceLabelDataSourceModel struct {
-	ServiceName types.String `tfsdk:"service_name"`
-	UUID        types.String `tfsdk:"uuid"`
-	Name        types.String `tfsdk:"name"`
-	Color       types.String `tfsdk:"color"`
-	CreatedAt   types.String `tfsdk:"created_at"`
-	UpdatedAt   types.String `tfsdk:"updated_at"`
+	ServiceName types.String   `tfsdk:"service_name"`
+	UUID        uuidtypes.UUID `tfsdk:"uuid"`
+	Name        types.String   `tfsdk:"name"`
+	Color       types.String   `tfsdk:"color"`
+	CreatedAt   types.String   `tfsdk:"created_at"`
+	UpdatedAt   types.String   `tfsdk:"updated_at"`
 }
 
 func (d *ServiceLabelDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -61,6 +62,7 @@ func (d *ServiceLabelDataSource) Schema(ctx context.Context, req datasource.Sche
 				Required:            true,
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The unique identifier (UUID) of the label.",
 				Computed:            true,
 			},
@@ -142,7 +144,7 @@ func (d *ServiceLabelDataSource) Read(ctx context.Context, req datasource.ReadRe
 	for _, label := range labels {
 		// API response to model
 		if label.UUID.String() == data.UUID.ValueString() || label.Name == data.Name.ValueString() {
-			data.UUID = types.StringValue(label.UUID.String())
+			data.UUID = uuidtypes.NewUUIDValue(label.UUID)
 			data.Color = types.StringValue(label.Color)
 			data.CreatedAt = types.StringValue(label.CreatedAt.String())
 			data.Name = types.StringValue(label.Name)

@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	"github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -38,12 +38,12 @@ type PostmortemTemplateDataSource struct {
 
 // PostmortemTemplateDataSourceModel describes the data source data model.
 type PostmortemTemplateDataSourceModel struct {
-	Id        types.String `tfsdk:"id"`
-	UUID      types.String `tfsdk:"uuid"`
-	Title     types.String `tfsdk:"title"`
-	Blob      types.String `tfsdk:"blob"`
-	CreatedAt types.String `tfsdk:"created_at"`
-	UpdatedAt types.String `tfsdk:"updated_at"`
+	Id        types.String   `tfsdk:"id"`
+	UUID      uuidtypes.UUID `tfsdk:"uuid"`
+	Title     types.String   `tfsdk:"title"`
+	Blob      types.String   `tfsdk:"blob"`
+	CreatedAt types.String   `tfsdk:"created_at"`
+	UpdatedAt types.String   `tfsdk:"updated_at"`
 }
 
 // Metadata returns the data source type name.
@@ -63,6 +63,7 @@ func (d *PostmortemTemplateDataSource) Schema(_ context.Context, _ datasource.Sc
 				Computed:            true,
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The unique identifier (UUID) of the postmortem template. Exactly one of `uuid` or `title` must be set.",
 				Optional:            true,
 				Computed:            true,
@@ -129,9 +130,9 @@ func (d *PostmortemTemplateDataSource) Read(ctx context.Context, req datasource.
 	}
 
 	if !data.UUID.IsNull() {
-		id, err := uuid.Parse(data.UUID.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+		id, diags := data.UUID.ValueUUID()
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
 			return
 		}
 
@@ -199,7 +200,7 @@ func (d *PostmortemTemplateDataSource) Read(ctx context.Context, req datasource.
 
 func (m *PostmortemTemplateDataSourceModel) setFromAPI(tmpl waroom.PostmortemTemplateListItem) {
 	m.Id = types.StringValue(tmpl.UUID.String())
-	m.UUID = types.StringValue(tmpl.UUID.String())
+	m.UUID = uuidtypes.NewUUIDValue(tmpl.UUID)
 	if v, ok := tmpl.Title.Get(); ok {
 		m.Title = types.StringValue(v)
 	} else {

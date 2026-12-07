@@ -54,14 +54,14 @@ func TestNewOnCallEscalationPolicyResourceModel(t *testing.T) {
 
 	want := OnCallEscalationPolicyResourceModel{
 		Id:            types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
-		UUID:          types.StringValue("770e8400-e29b-41d4-a716-446655440001"),
+		UUID:          testUUIDValue("770e8400-e29b-41d4-a716-446655440001"),
 		Name:          types.StringValue("Primary escalation"),
 		Timezone:      types.StringValue("Asia/Tokyo"),
 		CallDepth:     types.Int64Value(2),
 		CallTraversal: types.StringValue("breadth_first"),
 		Steps: types.ListValueMust(types.ObjectType{AttrTypes: onCallEscalationPolicyStepAttrTypes}, []attr.Value{
 			types.ObjectValueMust(onCallEscalationPolicyStepAttrTypes, map[string]attr.Value{
-				"team_uuid":         types.StringValue("880e8400-e29b-41d4-a716-446655440001"),
+				"team_uuid":         testUUIDValue("880e8400-e29b-41d4-a716-446655440001"),
 				"step_type":         types.StringValue("fallback"),
 				"simultaneous_call": types.BoolValue(true),
 			}),

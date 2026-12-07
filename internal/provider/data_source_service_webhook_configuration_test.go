@@ -55,7 +55,7 @@ func TestWebhookConfigurationToModel(t *testing.T) {
 		t.Fatalf("events: got %d, want 1", len(events))
 	}
 	attrs := events[0].(types.Object).Attributes()
-	assertEqual(t, types.StringValue("1c1f4c3e-6f0c-4d6c-9f3b-0f6f5a7b8c9d"), attrs["uuid"])
+	assertEqual(t, testUUIDValue("1c1f4c3e-6f0c-4d6c-9f3b-0f6f5a7b8c9d"), attrs["uuid"])
 	assertEqual(t, types.StringValue("incident_created"), attrs["event_type"])
 	assertEqual(t, types.StringValue("v1"), attrs["event_version"])
 }

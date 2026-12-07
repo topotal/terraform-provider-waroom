@@ -17,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/topotal/terraform-provider-waroom/internal/uuidtypes"
 	waroom "github.com/topotal/waroom-client-go/waroom"
 )
 
@@ -31,7 +32,7 @@ const webhookConfigurationsPerPage = 100
 
 // webhookSubscriptionEventAttrTypes are the attribute types of an element of webhook_subscription_events.
 var webhookSubscriptionEventAttrTypes = map[string]attr.Type{
-	"uuid":          types.StringType,
+	"uuid":          uuidtypes.UUIDType{},
 	"event_type":    types.StringType,
 	"event_version": types.StringType,
 }
@@ -48,15 +49,15 @@ type ServiceWebhookConfigurationDataSource struct {
 
 // ServiceWebhookConfigurationDataSourceModel describes the data source data model.
 type ServiceWebhookConfigurationDataSourceModel struct {
-	Id                        types.String `tfsdk:"id"`
-	ServiceName               types.String `tfsdk:"service_name"`
-	UUID                      types.String `tfsdk:"uuid"`
-	Name                      types.String `tfsdk:"name"`
-	URL                       types.String `tfsdk:"url"`
-	State                     types.String `tfsdk:"state"`
-	WebhookSubscriptionEvents types.List   `tfsdk:"webhook_subscription_events"`
-	CreatedAt                 types.String `tfsdk:"created_at"`
-	UpdatedAt                 types.String `tfsdk:"updated_at"`
+	Id                        types.String   `tfsdk:"id"`
+	ServiceName               types.String   `tfsdk:"service_name"`
+	UUID                      uuidtypes.UUID `tfsdk:"uuid"`
+	Name                      types.String   `tfsdk:"name"`
+	URL                       types.String   `tfsdk:"url"`
+	State                     types.String   `tfsdk:"state"`
+	WebhookSubscriptionEvents types.List     `tfsdk:"webhook_subscription_events"`
+	CreatedAt                 types.String   `tfsdk:"created_at"`
+	UpdatedAt                 types.String   `tfsdk:"updated_at"`
 }
 
 // Metadata returns the data source type name.
@@ -103,6 +104,7 @@ func (d *ServiceWebhookConfigurationDataSource) Schema(_ context.Context, _ data
 				},
 			},
 			"uuid": schema.StringAttribute{
+				CustomType:          uuidtypes.UUIDType{},
 				MarkdownDescription: "The UUID of the webhook configuration to look up. Exactly one of `uuid` and `name` must be set.",
 				Optional:            true,
 				Computed:            true,
@@ -133,6 +135,7 @@ func (d *ServiceWebhookConfigurationDataSource) Schema(_ context.Context, _ data
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"uuid": schema.StringAttribute{
+							CustomType:          uuidtypes.UUIDType{},
 							MarkdownDescription: "The UUID of the subscription.",
 							Computed:            true,
 						},
@@ -176,9 +179,9 @@ func (d *ServiceWebhookConfigurationDataSource) Read(ctx context.Context, req da
 
 	var id uuid.UUID
 	if !data.UUID.IsNull() {
-		parsed, err := uuid.Parse(data.UUID.ValueString())
-		if err != nil {
-			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+		parsed, diags := data.UUID.ValueUUID()
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
 			return
 		}
 		id = parsed
@@ -278,7 +281,7 @@ func webhookConfigurationToModel(serviceName string, w *waroom.WebhookConfigurat
 	events := make([]attr.Value, 0, len(w.WebhookSubscriptionEvents))
 	for _, e := range w.WebhookSubscriptionEvents {
 		events = append(events, types.ObjectValueMust(webhookSubscriptionEventAttrTypes, map[string]attr.Value{
-			"uuid":          types.StringValue(e.UUID.String()),
+			"uuid":          uuidtypes.NewUUIDValue(e.UUID),
 			"event_type":    types.StringValue(string(e.EventType)),
 			"event_version": types.StringValue(string(e.EventVersion)),
 		}))
@@ -289,7 +292,7 @@ func webhookConfigurationToModel(serviceName string, w *waroom.WebhookConfigurat
 	return ServiceWebhookConfigurationDataSourceModel{
 		Id:                        types.StringValue(w.UUID.String()),
 		ServiceName:               types.StringValue(serviceName),
-		UUID:                      types.StringValue(w.UUID.String()),
+		UUID:                      uuidtypes.NewUUIDValue(w.UUID),
 		Name:                      types.StringValue(w.Name),
 		URL:                       types.StringValue(w.URL.String()),
 		State:                     types.StringValue(string(w.State)),
