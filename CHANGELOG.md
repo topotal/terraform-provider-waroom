@@ -1,3 +1,11 @@
+## [v0.1.1](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.0...v0.1.1) - 2026-12-07
+
+- chore(deps): bump waroom-client-go to v0.2.0 by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/122
+- feat: add waroom_runbook resource by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/94
+- refactor: add a UUID custom type for UUID attributes by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/125
+- feat: delete services on destroy, behind deletion_protection by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/126
+- chore: assert the 422 message in the runbook rule acceptance test by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/127
+
 ## [v0.1.0](https://github.com/topotal/terraform-provider-waroom/compare/v0.0.2...v0.1.0) - 2026-11-27
 
 - docs: prepare README and issue templates for the public repository by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/118
