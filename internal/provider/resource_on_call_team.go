@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -344,8 +345,8 @@ func (r *OnCallTeamResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	// Save the ID first so that the team is tracked (and tainted) even if reading it back fails.
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), created.UUID)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("uuid"), created.UUID)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), created.UUID.String())...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("uuid"), created.UUID.String())...)
 
 	team, err := r.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: created.UUID})
 	if err != nil {
@@ -377,7 +378,13 @@ func (r *OnCallTeamResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
-	team, err := r.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: data.UUID.ValueString()})
+	id, err := uuid.Parse(data.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	team, err := r.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -427,13 +434,17 @@ func (r *OnCallTeamResource) Update(ctx context.Context, req resource.UpdateRequ
 		Color:     waroom.NewOptString(plan.Color.ValueString()),
 		Rotations: rotations,
 	}
-	uuid := state.UUID.ValueString()
-	if _, err := r.client.OnCallTeams.Update(ctx, ureq, waroom.UpdateOnCallTeamParams{UUID: uuid}); err != nil {
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+	if _, err := r.client.OnCallTeams.Update(ctx, ureq, waroom.UpdateOnCallTeamParams{UUID: id}); err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("UpdateOnCallTeam, got error: %s", err))
 		return
 	}
 
-	team, err := r.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: uuid})
+	team, err := r.client.OnCallTeams.Get(ctx, waroom.GetOnCallTeamParams{UUID: id})
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("GetOnCallTeam, got error: %s", err))
 		return
@@ -463,7 +474,13 @@ func (r *OnCallTeamResource) Delete(ctx context.Context, req resource.DeleteRequ
 		return
 	}
 
-	err := r.client.OnCallTeams.Delete(ctx, waroom.DeleteOnCallTeamParams{UUID: state.UUID.ValueString()})
+	id, err := uuid.Parse(state.UUID.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("Invalid UUID", fmt.Sprintf("Unable to parse UUID from state: %s", err))
+		return
+	}
+
+	err = r.client.OnCallTeams.Delete(ctx, waroom.DeleteOnCallTeamParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
@@ -508,7 +525,12 @@ func onCallTeamRotationsRequest(ctx context.Context, rotations []OnCallTeamRotat
 			TimeSlots:        []waroom.UpdateOnCallTeamTimeSlotReq{},
 		}
 		if !m.UUID.IsNull() && !m.UUID.IsUnknown() {
-			rot.UUID = waroom.NewOptString(m.UUID.ValueString())
+			id, err := uuid.Parse(m.UUID.ValueString())
+			if err != nil {
+				diags.AddError("Invalid UUID", fmt.Sprintf("Unable to parse rotation UUID %q: %s", m.UUID.ValueString(), err))
+				continue
+			}
+			rot.UUID = waroom.NewOptUUID(id)
 		}
 		if m.ShiftHandoffWday.IsNull() {
 			rot.ShiftHandoffWday.SetToNull()
@@ -572,8 +594,8 @@ func onCallTeamStateFromAPI(
 ) (OnCallTeamResourceModel, map[string]time.Time, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	state := OnCallTeamResourceModel{
-		Id:        types.StringValue(team.UUID),
-		UUID:      types.StringValue(team.UUID),
+		Id:        types.StringValue(team.UUID.String()),
+		UUID:      types.StringValue(team.UUID.String()),
 		Name:      types.StringValue(team.Name),
 		Color:     types.StringValue(team.Color),
 		Rotations: make([]OnCallTeamRotationModel, 0, len(team.Rotations)),
@@ -588,18 +610,19 @@ func onCallTeamStateFromAPI(
 	}
 
 	for i, rot := range team.Rotations {
+		rotUUID := rot.UUID.String()
 		var p *OnCallTeamRotationModel
 		switch {
 		case !afterWrite:
-			p = priorByUUID[rot.UUID]
+			p = priorByUUID[rotUUID]
 		case i < len(prior):
 			p = &prior[i]
 		}
 
 		m := OnCallTeamRotationModel{
-			UUID:             types.StringValue(rot.UUID),
+			UUID:             types.StringValue(rotUUID),
 			Timezone:         types.StringValue(rot.Timezone),
-			StartedAt:        types.StringValue(onCallTeamStartedAt(rot.UUID, rot.StartedAt, p, recordedBefore, afterWrite)),
+			StartedAt:        types.StringValue(onCallTeamStartedAt(rotUUID, rot.StartedAt, p, recordedBefore, afterWrite)),
 			ShiftHandoffTime: types.StringValue(rot.ShiftHandoffTime),
 			ShiftHandoffWday: types.Int64Null(),
 			IntervalDays:     types.Int64Value(int64(rot.IntervalDays)),
@@ -607,7 +630,7 @@ func onCallTeamStateFromAPI(
 		if wday, ok := rot.ShiftHandoffWday.Get(); ok {
 			m.ShiftHandoffWday = types.Int64Value(int64(wday))
 		}
-		recorded[rot.UUID] = rot.StartedAt
+		recorded[rotUUID] = rot.StartedAt
 
 		subs := make([]string, 0, len(rot.Participants))
 		for _, participant := range rot.Participants {

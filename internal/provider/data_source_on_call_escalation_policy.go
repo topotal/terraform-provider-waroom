@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -220,8 +221,15 @@ func (d *OnCallEscalationPolicyDataSource) Read(ctx context.Context, req datasou
 		return
 	}
 
-	uuid := data.UUID.ValueString()
-	if data.UUID.IsNull() {
+	var id uuid.UUID
+	if !data.UUID.IsNull() {
+		parsed, err := uuid.Parse(data.UUID.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", data.UUID.ValueString(), err))
+			return
+		}
+		id = parsed
+	} else {
 		name := data.Name.ValueString()
 		uuids, err := d.findOnCallEscalationPolicyUUIDsByName(ctx, name)
 		if err != nil {
@@ -236,7 +244,7 @@ func (d *OnCallEscalationPolicyDataSource) Read(ctx context.Context, req datasou
 			)
 			return
 		case 1:
-			uuid = uuids[0]
+			id = uuids[0]
 		default:
 			resp.Diagnostics.AddError(
 				"Multiple On-Call Escalation Policies Found",
@@ -246,13 +254,13 @@ func (d *OnCallEscalationPolicyDataSource) Read(ctx context.Context, req datasou
 		}
 	}
 
-	policy, err := d.client.OnCallEscalationPolicies.Get(ctx, waroom.GetOnCallEscalationPolicyParams{UUID: uuid})
+	policy, err := d.client.OnCallEscalationPolicies.Get(ctx, waroom.GetOnCallEscalationPolicyParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 			resp.Diagnostics.AddError(
 				"On-Call Escalation Policy Not Found",
-				fmt.Sprintf("No Waroom on-call escalation policy with UUID %q was found.", uuid),
+				fmt.Sprintf("No Waroom on-call escalation policy with UUID %q was found.", id.String()),
 			)
 			return
 		}
@@ -265,8 +273,8 @@ func (d *OnCallEscalationPolicyDataSource) Read(ctx context.Context, req datasou
 }
 
 // findOnCallEscalationPolicyUUIDsByName pages through the List API and returns the UUIDs of every policy with the given name.
-func (d *OnCallEscalationPolicyDataSource) findOnCallEscalationPolicyUUIDsByName(ctx context.Context, name string) ([]string, error) {
-	var uuids []string
+func (d *OnCallEscalationPolicyDataSource) findOnCallEscalationPolicyUUIDsByName(ctx context.Context, name string) ([]uuid.UUID, error) {
+	var uuids []uuid.UUID
 	for page := 1; ; page++ {
 		policies, err := d.client.OnCallEscalationPolicies.List(ctx, waroom.ListOnCallEscalationPoliciesParams{
 			Page:    waroom.NewOptInt(page),
@@ -289,8 +297,8 @@ func (d *OnCallEscalationPolicyDataSource) findOnCallEscalationPolicyUUIDsByName
 // newOnCallEscalationPolicyDataSourceModel converts an API escalation policy into the data source model.
 func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPolicy) OnCallEscalationPolicyDataSourceModel {
 	data := OnCallEscalationPolicyDataSourceModel{
-		Id:            types.StringValue(policy.UUID),
-		UUID:          types.StringValue(policy.UUID),
+		Id:            types.StringValue(policy.UUID.String()),
+		UUID:          types.StringValue(policy.UUID.String()),
 		Name:          types.StringValue(policy.Name),
 		Timezone:      types.StringValue(policy.Timezone),
 		CallDepth:     types.Int64Null(),
@@ -303,12 +311,12 @@ func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPol
 	}
 	for _, step := range policy.Steps {
 		data.Steps = append(data.Steps, OnCallEscalationPolicyStepModel{
-			UUID:             types.StringValue(step.UUID),
+			UUID:             types.StringValue(step.UUID.String()),
 			Position:         types.Int64Value(int64(step.Position)),
 			StepType:         types.StringValue(string(step.StepType)),
 			SimultaneousCall: types.BoolValue(step.SimultaneousCall),
 			Team: OnCallEscalationPolicyStepTeamModel{
-				UUID:  types.StringValue(step.Team.UUID),
+				UUID:  types.StringValue(step.Team.UUID.String()),
 				Name:  types.StringValue(step.Team.Name),
 				Color: types.StringValue(step.Team.Color),
 			},
@@ -316,7 +324,7 @@ func newOnCallEscalationPolicyDataSourceModel(policy *waroom.OnCallEscalationPol
 	}
 	for _, slot := range policy.TimeSlots {
 		data.TimeSlots = append(data.TimeSlots, OnCallEscalationPolicyTimeSlotModel{
-			UUID:      types.StringValue(slot.UUID),
+			UUID:      types.StringValue(slot.UUID.String()),
 			DayOfWeek: types.Int64Value(int64(slot.DayOfWeek)),
 			StartTime: types.StringValue(slot.StartTime),
 			EndTime:   types.StringValue(slot.EndTime),

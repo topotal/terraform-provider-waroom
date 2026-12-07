@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -371,8 +372,11 @@ func testAccCheckOnCallTeamDestroy(t *testing.T) resource.TestCheckFunc {
 			if rs.Type != "waroom_on_call_team" {
 				continue
 			}
-			id := rs.Primary.Attributes["uuid"]
-			_, err := client.OnCallTeams.Get(context.Background(), waroom.GetOnCallTeamParams{UUID: id})
+			id, err := uuid.Parse(rs.Primary.Attributes["uuid"])
+			if err != nil {
+				return err
+			}
+			_, err = client.OnCallTeams.Get(context.Background(), waroom.GetOnCallTeamParams{UUID: id})
 			var apiErr *waroom.APIError
 			if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 				continue

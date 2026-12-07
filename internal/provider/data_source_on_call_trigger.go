@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -213,14 +214,20 @@ func (d *OnCallTriggerDataSource) Read(ctx context.Context, req datasource.ReadR
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (d *OnCallTriggerDataSource) getByUUID(ctx context.Context, uuid string, resp *datasource.ReadResponse) *onCallTrigger {
-	got, err := d.client.OnCallTriggers.Get(ctx, waroom.GetOnCallTriggerParams{UUID: uuid})
+func (d *OnCallTriggerDataSource) getByUUID(ctx context.Context, uuidStr string, resp *datasource.ReadResponse) *onCallTrigger {
+	id, err := uuid.Parse(uuidStr)
+	if err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("uuid"), "Invalid UUID", fmt.Sprintf("%q is not a valid UUID: %s", uuidStr, err))
+		return nil
+	}
+
+	got, err := d.client.OnCallTriggers.Get(ctx, waroom.GetOnCallTriggerParams{UUID: id})
 	if err != nil {
 		var apiErr *waroom.APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 			resp.Diagnostics.AddError(
 				"On-Call Trigger Not Found",
-				fmt.Sprintf("No Waroom on-call trigger with UUID %q was found.", uuid),
+				fmt.Sprintf("No Waroom on-call trigger with UUID %q was found.", uuidStr),
 			)
 			return nil
 		}
@@ -284,7 +291,7 @@ func filterOnCallTriggersByName(triggers []onCallTrigger, name string) []onCallT
 
 func onCallTriggerFromGet(t *waroom.OnCallTrigger) *onCallTrigger {
 	out := &onCallTrigger{
-		UUID:        t.UUID,
+		UUID:        t.UUID.String(),
 		Name:        t.Name,
 		ServiceName: t.Service.Name,
 		Enabled:     t.Enabled,
@@ -301,14 +308,14 @@ func onCallTriggerFromGet(t *waroom.OnCallTrigger) *onCallTrigger {
 	}
 	out.EscalationPolicies = make([]onCallTriggerEscalationPolicy, 0, len(t.EscalationPolicies))
 	for _, p := range t.EscalationPolicies {
-		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID, Name: p.Name})
+		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID.String(), Name: p.Name})
 	}
 	return out
 }
 
 func onCallTriggerFromListItem(t *waroom.OnCallTriggerListItem) *onCallTrigger {
 	out := &onCallTrigger{
-		UUID:        t.UUID,
+		UUID:        t.UUID.String(),
 		Name:        t.Name,
 		ServiceName: t.Service.Name,
 		Enabled:     t.Enabled,
@@ -325,7 +332,7 @@ func onCallTriggerFromListItem(t *waroom.OnCallTriggerListItem) *onCallTrigger {
 	}
 	out.EscalationPolicies = make([]onCallTriggerEscalationPolicy, 0, len(t.EscalationPolicies))
 	for _, p := range t.EscalationPolicies {
-		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID, Name: p.Name})
+		out.EscalationPolicies = append(out.EscalationPolicies, onCallTriggerEscalationPolicy{UUID: p.UUID.String(), Name: p.Name})
 	}
 	return out
 }
