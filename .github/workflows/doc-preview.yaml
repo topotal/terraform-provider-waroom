@@ -95,7 +95,7 @@ jobs:
           done < <(jq -r '.[]' <<<"$CHANGED_FILES")
           echo "files=$(find ../previews -name '*.png' -printf '%f\n' | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
           exit "$failed"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: docs-previews
@@ -116,7 +116,7 @@ jobs:
         with:
           name: docs-previews
           path: previews
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: previews/${{ matrix.file }}
           archive: false
