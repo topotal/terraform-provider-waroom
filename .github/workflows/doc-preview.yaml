@@ -44,12 +44,12 @@ jobs:
     outputs:
       files: ${{ steps.generate.outputs.files }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: target-repo
           sparse-checkout: docs
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.PREVIEW_ACTION_REPO }}
           ref: ${{ env.PREVIEW_ACTION_REF }}
