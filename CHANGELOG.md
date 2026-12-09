@@ -1,3 +1,14 @@
+## [v0.1.2](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.1...v0.1.2) - 2026-12-09
+
+- chore: inline the Renovate config by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/128
+- chore(deps): update actions/checkout action to v7.0.1 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/131
+- chore: automerge non-major updates of official GitHub actions by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/134
+- chore(deps): update actions/download-artifact action to v8.0.2 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/132
+- chore(deps): update actions/upload-artifact action to v7.0.2 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/133
+- chore(deps): update dorny/paths-filter action to v4.0.3 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/135
+- chore(deps): update actions/setup-go action to v7.1.0 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/136
+- chore(deps): update actions/setup-node action to v7.1.0 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/137
+
 ## [v0.1.1](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.0...v0.1.1) - 2026-12-07
 
 - chore(deps): bump waroom-client-go to v0.2.0 by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/122
