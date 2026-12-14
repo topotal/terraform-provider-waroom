@@ -31,8 +31,9 @@ provider "waroom" {
   # api_key can also be set via the WAROOM_API_KEY environment variable
   api_key = var.waroom_api_key
 
-  # endpoint can also be set via the WAROOM_API_ENDPOINT environment variable
-  endpoint = "https://api.waroom.com" # host only; do not add /api/v0
+  # endpoint is optional and defaults to https://api.app.waroom.com.
+  # It can also be set via the WAROOM_API_ENDPOINT environment variable.
+  endpoint = "https://api.app.waroom.com" # host only; do not add /api/v0
 }
 ```
 
@@ -42,4 +43,4 @@ provider "waroom" {
 ### Optional
 
 - `api_key` (String, Sensitive) Waroom API key for authentication. This can also be set via the `WAROOM_API_KEY` environment variable.
-- `endpoint` (String) Waroom API endpoint, host only without the `/api/v0` path (e.g. `https://api.waroom.com`). This can also be set via the `WAROOM_API_ENDPOINT` environment variable. Either this attribute or the environment variable must be set.
+- `endpoint` (String) Waroom API endpoint, host only without the `/api/v0` path (e.g. `https://api.app.waroom.com`). This can also be set via the `WAROOM_API_ENDPOINT` environment variable. Defaults to `https://api.app.waroom.com` when neither this attribute nor the environment variable is set.

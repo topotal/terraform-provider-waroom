@@ -46,8 +46,8 @@ func (p *WaroomProvider) Schema(ctx context.Context, req provider.SchemaRequest,
 		MarkdownDescription: "The Waroom provider allows you to manage configurations and resources on [waroom.com](https://waroom.com/).",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
-				MarkdownDescription: "Waroom API endpoint, host only without the `/api/v0` path (e.g. `https://api.waroom.com`). This can also be set via the `WAROOM_API_ENDPOINT` environment variable. " +
-					"Either this attribute or the environment variable must be set.",
+				MarkdownDescription: "Waroom API endpoint, host only without the `/api/v0` path (e.g. `https://api.app.waroom.com`). This can also be set via the `WAROOM_API_ENDPOINT` environment variable. " +
+					"Defaults to `https://api.app.waroom.com` when neither this attribute nor the environment variable is set.",
 				Optional: true,
 			},
 			"api_key": schema.StringAttribute{
@@ -73,12 +73,8 @@ func (p *WaroomProvider) Configure(ctx context.Context, req provider.ConfigureRe
 	// Default values to environment variables, but override
 	// with Terraform configuration value if set.
 
-	endpoint := os.Getenv(utils.WaroomAPIEndPointEnvName)
+	endpoint := resolveEndpoint(data.Endpoint, os.Getenv(utils.WaroomAPIEndPointEnvName))
 	apiKey := os.Getenv(utils.WaroomAPIKeyEnvName)
-
-	if !data.Endpoint.IsNull() {
-		endpoint = data.Endpoint.ValueString()
-	}
 
 	if !data.ApiKey.IsNull() {
 		apiKey = data.ApiKey.ValueString()

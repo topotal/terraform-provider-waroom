@@ -29,8 +29,7 @@ variable "waroom_api_key" {
 
 # Configure the Waroom Provider
 provider "waroom" {
-  api_key  = var.waroom_api_key
-  endpoint = "https://api.waroom.com"
+  api_key = var.waroom_api_key
 }
 
 # Create a service label
@@ -45,16 +44,15 @@ See [`examples/`](examples/) for more examples.
 
 ## Authentication
 
-The provider needs a Waroom API key and API endpoint. Set each one either in the provider block or via its environment variable; one of the two is required.
+The provider needs a Waroom API key. Set it either in the provider block or via its environment variable; one of the two is required. The API endpoint is optional and defaults to `https://api.app.waroom.com`.
 
-| Provider argument | Environment variable  | Description                                                                 |
-| ----------------- | --------------------- | --------------------------------------------------------------------------- |
-| `api_key`         | `WAROOM_API_KEY`      | Waroom API key.                                                             |
-| `endpoint`        | `WAROOM_API_ENDPOINT` | Waroom API endpoint, host only without `/api/v0` (`https://api.waroom.com`). |
+| Provider argument | Environment variable  | Description                                                                                          |
+| ----------------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `api_key`         | `WAROOM_API_KEY`      | Waroom API key. Required.                                                                            |
+| `endpoint`        | `WAROOM_API_ENDPOINT` | Waroom API endpoint, host only without `/api/v0`. Optional; defaults to `https://api.app.waroom.com`. |
 
 ```shell
 export WAROOM_API_KEY="<your-api-key>"
-export WAROOM_API_ENDPOINT="https://api.waroom.com"
 terraform plan
 ```
 
