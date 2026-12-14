@@ -2,12 +2,12 @@ package provider
 
 import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	"github.com/topotal/terraform-provider-waroom/internal/utils"
+	"github.com/topotal/waroom-client-go/waroom"
 )
 
 // resolveEndpoint picks the Waroom API endpoint from the provider attribute, then the
-// WAROOM_API_ENDPOINT env var, then the default endpoint.
+// WAROOM_API_ENDPOINT env var, then waroom.DefaultBaseURL.
+// It always resolves a value because waroom.WithBaseURL("") would overwrite the SDK default with "".
 // An unknown attribute yields "" so that Configure reports it instead of silently using another endpoint.
 func resolveEndpoint(configured types.String, env string) string {
 	if configured.IsUnknown() {
@@ -19,5 +19,5 @@ func resolveEndpoint(configured types.String, env string) string {
 	if env != "" {
 		return env
 	}
-	return utils.WaroomAPIDefaultEndpoint
+	return waroom.DefaultBaseURL
 }
