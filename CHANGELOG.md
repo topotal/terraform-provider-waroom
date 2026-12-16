@@ -1,3 +1,10 @@
+## [v0.2.0](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.2...v0.2.0) - 2026-12-16
+
+- chore(deps): bump waroom-client-go to v0.2.2 by @NerdyBoyCool in https://github.com/topotal/terraform-provider-waroom/pull/140
+- feat: add waroom_on_call_rotation resource by @NerdyBoyCool in https://github.com/topotal/terraform-provider-waroom/pull/142
+- feat: add waroom_on_call_team_rotation_order resource by @NerdyBoyCool in https://github.com/topotal/terraform-provider-waroom/pull/143
+- feat!: remove rotations from waroom_on_call_team by @NerdyBoyCool in https://github.com/topotal/terraform-provider-waroom/pull/144
+
 ## [v0.1.2](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.1...v0.1.2) - 2026-12-14
 
 - chore: inline the Renovate config by @Sho2010 in https://github.com/topotal/terraform-provider-waroom/pull/128
