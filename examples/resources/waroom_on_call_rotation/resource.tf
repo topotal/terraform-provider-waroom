@@ -5,9 +5,14 @@ locals {
   bob   = "auth0|bob"
 }
 
+resource "waroom_on_call_team" "example" {
+  name  = "SRE"
+  color = "1E90FF"
+}
+
 # Weekdays: hand off every Monday at 10:00, active 09:00-18:00 on Monday to Friday.
 resource "waroom_on_call_rotation" "weekdays" {
-  team_uuid             = "123e4567-e89b-12d3-a456-426614174000"
+  team_uuid             = waroom_on_call_team.example.uuid
   timezone              = "Asia/Tokyo"
   started_at            = "2026-01-05T10:00:00+09:00"
   shift_handoff_time    = "10:00"
@@ -22,7 +27,7 @@ resource "waroom_on_call_rotation" "weekdays" {
 # A new rotation is added last in the team's order, and earlier rotations take priority
 # where their time slots overlap. depends_on creates this one after the weekday rotation.
 resource "waroom_on_call_rotation" "off_hours" {
-  team_uuid             = "123e4567-e89b-12d3-a456-426614174000"
+  team_uuid             = waroom_on_call_team.example.uuid
   timezone              = "Asia/Tokyo"
   started_at            = "2026-01-05T18:00:00+09:00"
   shift_handoff_time    = "18:00"

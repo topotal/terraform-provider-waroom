@@ -191,13 +191,14 @@ func testAccOnCallEscalationPolicyDataSourceConfig(teamName, policyName string) 
 resource "waroom_on_call_team" "test" {
   name  = %[1]q
   color = "FF0000"
+}
 
-  rotations = [{
-    timezone           = "Asia/Tokyo"
-    started_at         = "2026-01-05T09:00:00+09:00"
-    shift_handoff_time = "09:00"
-    shift_handoff_wday = 1
-  }]
+resource "waroom_on_call_rotation" "test" {
+  team_uuid          = waroom_on_call_team.test.uuid
+  timezone           = "Asia/Tokyo"
+  started_at         = "2026-01-05T09:00:00+09:00"
+  shift_handoff_time = "09:00"
+  shift_handoff_wday = 1
 }
 
 resource "waroom_on_call_escalation_policy" "test" {
