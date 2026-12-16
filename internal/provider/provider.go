@@ -137,6 +137,7 @@ func (p *WaroomProvider) Resources(ctx context.Context) []func() resource.Resour
 		NewServiceRunbookRuleResource,
 		NewOnCallTeamResource,
 		NewOnCallRotationResource,
+		NewOnCallTeamRotationOrderResource,
 		NewOnCallEscalationPolicyResource,
 		NewOnCallTriggerResource,
 		NewRunbookResource,
