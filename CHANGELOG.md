@@ -1,3 +1,7 @@
+## [v0.2.1](https://github.com/topotal/terraform-provider-waroom/compare/v0.2.0...v0.2.1) - 2026-12-16
+
+- chore(deps): update actions/setup-node action to v7.2.0 by @renovate[bot] in https://github.com/topotal/terraform-provider-waroom/pull/146
+
 ## [v0.2.0](https://github.com/topotal/terraform-provider-waroom/compare/v0.1.2...v0.2.0) - 2026-12-16
 
 - chore(deps): bump waroom-client-go to v0.2.2 by @NerdyBoyCool in https://github.com/topotal/terraform-provider-waroom/pull/140
