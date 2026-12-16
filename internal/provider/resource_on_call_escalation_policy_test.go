@@ -310,13 +310,14 @@ func testAccOnCallEscalationPolicyResourceConfig(team1Name, team2Name, name, bod
 resource "waroom_on_call_team" "team1" {
   name  = %[1]q
   color = "FF0000"
+}
 
-  rotations = [{
-    timezone           = "Asia/Tokyo"
-    started_at         = "2026-01-05T09:00:00+09:00"
-    shift_handoff_time = "09:00"
-    shift_handoff_wday = 1
-  }]
+resource "waroom_on_call_rotation" "team1" {
+  team_uuid          = waroom_on_call_team.team1.uuid
+  timezone           = "Asia/Tokyo"
+  started_at         = "2026-01-05T09:00:00+09:00"
+  shift_handoff_time = "09:00"
+  shift_handoff_wday = 1
 }
 
 resource "waroom_on_call_team" "team2" {
@@ -325,13 +326,14 @@ resource "waroom_on_call_team" "team2" {
   depends_on = [waroom_on_call_team.team1]
   name  = %[2]q
   color = "1E90FF"
+}
 
-  rotations = [{
-    timezone           = "Asia/Tokyo"
-    started_at         = "2026-01-05T09:00:00+09:00"
-    shift_handoff_time = "09:00"
-    shift_handoff_wday = 1
-  }]
+resource "waroom_on_call_rotation" "team2" {
+  team_uuid          = waroom_on_call_team.team2.uuid
+  timezone           = "Asia/Tokyo"
+  started_at         = "2026-01-05T09:00:00+09:00"
+  shift_handoff_time = "09:00"
+  shift_handoff_wday = 1
 }
 
 resource "waroom_on_call_escalation_policy" "test" {

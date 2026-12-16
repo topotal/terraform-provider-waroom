@@ -21,16 +21,15 @@ data "waroom_user" "alice" {
 resource "waroom_on_call_team" "platform" {
   name  = "Platform"
   color = "1E90FF"
+}
 
-  rotations = [
-    {
-      timezone              = "Asia/Tokyo"
-      started_at            = "2026-01-05T10:00:00+09:00"
-      shift_handoff_time    = "10:00"
-      shift_handoff_wday    = 1
-      participant_user_subs = [data.waroom_user.alice.sub]
-    },
-  ]
+resource "waroom_on_call_rotation" "platform" {
+  team_uuid             = waroom_on_call_team.platform.uuid
+  timezone              = "Asia/Tokyo"
+  started_at            = "2026-01-05T10:00:00+09:00"
+  shift_handoff_time    = "10:00"
+  shift_handoff_wday    = 1
+  participant_user_subs = [data.waroom_user.alice.sub]
 
   lifecycle {
     # Lookups also return deactivated users and invitees, and only users who have
@@ -64,14 +63,13 @@ data "waroom_user" "sre" {
 resource "waroom_on_call_team" "sre" {
   name  = "SRE"
   color = "1E90FF"
+}
 
-  rotations = [
-    {
-      timezone              = "Asia/Tokyo"
-      started_at            = "2026-01-05T10:00:00+09:00"
-      shift_handoff_time    = "10:00"
-      shift_handoff_wday    = 1
-      participant_user_subs = [for key in local.sre_slack_user_keys : data.waroom_user.sre[key].sub]
-    },
-  ]
+resource "waroom_on_call_rotation" "sre" {
+  team_uuid             = waroom_on_call_team.sre.uuid
+  timezone              = "Asia/Tokyo"
+  started_at            = "2026-01-05T10:00:00+09:00"
+  shift_handoff_time    = "10:00"
+  shift_handoff_wday    = 1
+  participant_user_subs = [for key in local.sre_slack_user_keys : data.waroom_user.sre[key].sub]
 }

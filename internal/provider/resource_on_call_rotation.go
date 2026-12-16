@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,6 +48,8 @@ const (
 	// See onCallRotationStartedAt.
 	onCallRotationStartedAtPrivateKey = "started_at"
 )
+
+var hhmmRegex = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
 var onCallRotationTimeSlotAttrTypes = map[string]attr.Type{
 	"day_of_week": types.Int64Type,
